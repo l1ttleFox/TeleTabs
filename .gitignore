@@ -1,0 +1,10 @@
+/build/
+/out/
+/.vs/
+*.exe
+*.obj
+*.pdb
+*.res
+*.log
+*.user
+[tT][dD][aA][tT][aA]/

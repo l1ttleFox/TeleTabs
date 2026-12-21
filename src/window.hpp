@@ -5,9 +5,9 @@
 #include <QtConcurrent>
 
 namespace tt {
-QString path(const QString &s) { return QDir::toNativeSeparators(s); }
+inline QString path(const QString &s) { return QDir::toNativeSeparators(s); }
 
-QString chooseProgram(QWidget *parent) {
+inline QString chooseProgram(QWidget *parent) {
     auto title = txt("Выберите Telegram Desktop", "Choose Telegram Desktop");
 #ifdef Q_OS_WIN
     auto selected = QFileDialog::getOpenFileName(parent, title, {}, "Telegram (Telegram.exe)");
@@ -121,6 +121,7 @@ class Window final : public QMainWindow {
         if (!s || !release(s)) return;
         s->poll.stop();
         tabs->removeTab(i);
+        updateTabNames();
         s->deleteLater();
         refresh();
     }
@@ -188,6 +189,18 @@ class Window final : public QMainWindow {
         refresh();
     }
 
+    void updateTabNames() {
+        QHash<QString, int> frequency;
+        for (int i = 0; i < tabs->count(); ++i)
+            ++frequency[session(i)->profile.name()];
+        for (int i = 0; i < tabs->count(); ++i) {
+            const auto &p = session(i)->profile;
+            QString name = p.name();
+            if (frequency.value(name) > 1) name += "  ·  " + path(p.relative);
+            tabs->setTabText(i, name.replace("&", "&&"));
+        }
+    }
+
     void refresh() {
         int old = list->verticalScrollBar()->value();
         list->clear();
@@ -205,7 +218,10 @@ class Window final : public QMainWindow {
                 item->setToolTip(Qt::convertFromPlainText(path(p.dir)));
                 item->setSizeHint(QSize(0, 62));
                 list->addItem(item);
-                QString secondary = (p.group.isEmpty() ? QString() : p.group + " · ") + path(p.relative);
+                auto relative = p.relative;
+                if (!p.group.isEmpty() && relative.startsWith(p.group + "/"))
+                    relative.remove(0, p.group.size() + 1);
+                QString secondary = (p.group.isEmpty() ? QString() : p.group + " · ") + path(relative);
                 if (p.program.isEmpty()) secondary = txt("Укажите Telegram", "Choose Telegram");
                 list->setItemWidget(item, rowFor(p.name(), secondary, p.favorite, idx >= 0));
                 if (idx >= 0 && idx == tabs->currentIndex()) list->setCurrentItem(item);
@@ -233,6 +249,9 @@ class Window final : public QMainWindow {
             headline->setText(txt("Профили не найдены", "No profiles found"));
             detail = txt("Проверьте доступ и выберите папку на уровень выше tdata.",
                          "Check access and select a folder above tdata.");
+        } else if (!list->count()) {
+            headline->setText(txt("Нет совпадений", "No matches"));
+            detail = txt("Измените запрос или выберите другую группу.", "Try another query or group.");
         } else {
             headline->setText(txt("Выберите профиль слева", "Select a profile"));
             detail = txt("Щёлкните по профилю для запуска. Правой кнопкой можно задать имя, группу или "
@@ -242,7 +261,7 @@ class Window final : public QMainWindow {
         help->setText(detail);
         help->setMinimumHeight(qMax(60, help->heightForWidth(420)));
         headline->setMinimumHeight(qMax(40, headline->heightForWidth(420)));
-        choose->setVisible(!scanning);
+        choose->setVisible(!scanning && (list->count() || catalog.profiles.isEmpty()));
         choose->setText(root.isEmpty() ? txt("Выбрать папку", "Choose folder")
                                        : txt("Сменить папку", "Change folder"));
         auto modeText = embed ? txt("Встраивание окон", "Embedded windows")
@@ -291,7 +310,7 @@ class Window final : public QMainWindow {
             auto *s = session(idx);
             s->profile.load(settings);
             s->title->setText(p.name());
-            tabs->setTabText(idx, p.name().replace("&", "&&"));
+            updateTabNames();
         }
         rebuildGroups();
     }
@@ -385,6 +404,7 @@ class Window final : public QMainWindow {
         rebuilding = true;
         int idx = tabs->addTab(s, p.name().replace("&", "&&"));
         tabs->setTabToolTip(idx, Qt::convertFromPlainText(path(p.dir)));
+        updateTabNames();
         tabs->setCurrentIndex(idx);
         rebuilding = false;
         refresh();

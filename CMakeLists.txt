@@ -25,8 +25,12 @@ endif()
 qt_add_executable(TeleTabs WIN32 MACOSX_BUNDLE src/main.cpp)
 if(WIN32)
     target_sources(TeleTabs PRIVATE src/app.rc)
+    if(MSVC)
+        include(InstallRequiredSystemLibraries)
+    endif()
 endif()
 set_target_properties(TeleTabs PROPERTIES
+    MACOSX_BUNDLE_ICON_FILE TeleTabs.icns
     MACOSX_BUNDLE_GUI_IDENTIFIER "io.github.l1ttleFox.TeleTabs"
     MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
     MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}")

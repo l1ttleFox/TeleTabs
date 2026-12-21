@@ -89,7 +89,7 @@ inline QWidget *rowFor(const QString &name, const QString &path, bool favorite, 
     a->setFont(font);
     a->setText(QFontMetrics(font).elidedText(name, Qt::ElideRight, 153));
     auto *b = label("", "muted");
-    b->setText(b->fontMetrics().elidedText(path, Qt::ElideMiddle, 163));
+    b->setText(b->fontMetrics().elidedText(path, Qt::ElideMiddle, 148));
     v->addWidget(a);
     v->addWidget(b);
     h->addLayout(v, 1);

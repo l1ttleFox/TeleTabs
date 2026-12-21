@@ -1,10 +1,19 @@
 #include "window.hpp"
+#include <QSvgRenderer>
 int main(int argc, char **argv) {
     QApplication app(argc, argv);
     app.setApplicationName("TeleTabs");
     app.setApplicationVersion("0.2.0");
     app.setOrganizationName("TeleTabs");
-    app.setWindowIcon(QIcon(":/icon.svg"));
+    QSvgRenderer renderer(QStringLiteral(":/icon.svg"));
+    if (!renderer.isValid()) return 2;
+    QPixmap icon(256, 256);
+    icon.fill(Qt::transparent);
+    QPainter painter(&icon);
+    renderer.render(&painter);
+    painter.end();
+    app.setWindowIcon(QIcon(icon));
+    if (app.arguments().contains("--check-install")) return 0;
     const QString config = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
     QDir().mkpath(config);
     QLockFile lock(config + "/app.lock");

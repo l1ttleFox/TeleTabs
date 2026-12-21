@@ -1,0 +1,15 @@
+TeleTabs uses the Qt 6 framework (Qt Core, GUI, Widgets, SVG, Concurrent
+and runtime plugins) under the GNU LGPL version 3. See LGPL-3 and GPL-3.
+Copyright The Qt Company Ltd and other contributors.
+Qt is dynamically linked and may be replaced with a compatible modified
+version. Users may reverse engineer the application for debugging such
+modifications.
+
+Windows and macOS test packages use the unmodified Qt 6.8.3 distribution.
+Qt source and build instructions:
+https://download.qt.io/archive/qt/6.8/6.8.3/single/
+https://doc.qt.io/qt-6.8/build-sources.html
+Third-party notices: https://doc.qt.io/qt-6.8/licenses-used-in-qt.html
+
+The Linux package uses the distribution's Qt packages and corresponding
+source packages, with licenses under /usr/share/doc.

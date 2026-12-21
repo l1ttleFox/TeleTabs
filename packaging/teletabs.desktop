@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=TeleTabs
+Comment=Manage local Telegram Desktop profiles
+Comment[ru]=Управление локальными профилями Telegram Desktop
+Exec=/usr/bin/TeleTabs
+Icon=teletabs
+Terminal=false
+Categories=Network;InstantMessaging;

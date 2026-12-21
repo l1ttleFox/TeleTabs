@@ -1,5 +1,7 @@
 #pragma once
-#include "catalog.hpp"
+#include <windows.h>
+#include <string>
+using std::wstring;
 #include <memory>
 
 struct Handle {
@@ -17,7 +19,8 @@ inline bool sameProgram(DWORD pid, const wstring &exe) {
     h.value = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
     wchar_t file[32768];
     DWORD length = ARRAYSIZE(file);
-    return h.value && QueryFullProcessImageNameW(h.value, 0, file, &length) && equalPath(file, exe);
+    return h.value && QueryFullProcessImageNameW(h.value, 0, file, &length) &&
+           CompareStringOrdinal(file, -1, exe.c_str(), -1, TRUE) == CSTR_EQUAL;
 }
 
 struct Candidate {
@@ -62,43 +65,17 @@ struct Candidate {
 
 // The manager owns only the container. Restore the foreign HWND before
 // destroying its parent, including on partial attachment failures.
-struct Tab {
-    Profile profile;
+struct WindowsHost {
     wstring exe;
     HWND pane = nullptr, client = nullptr;
     DWORD pid = 0;
-    Handle process;
-    ULONGLONG started = 0;
     LONG style = 0, exStyle = 0;
     WINDOWPLACEMENT placement{};
     RECT previousRect{};
 
-    explicit Tab(const Profile &p) : profile(p), exe(join(p.dir, L"Telegram.exe")) {}
-    ~Tab() {
-        if (pane && !ownsClient()) DestroyWindow(pane);
-    }
-
     bool ownsClient() const {
         DWORD id = 0;
         return client && GetWindowThreadProcessId(client, &id) && id == pid && GetParent(client) == pane;
-    }
-
-    bool launch() {
-        // Use the ordinary single-instance policy for this working directory.
-        wstring work = profile.dir;
-        if (work.back() == L'\\') work += L".";
-        wstring command = L"\"" + exe + L"\" -workdir \"" + work + L"\"";
-        STARTUPINFOW si{};
-        si.cb = sizeof(si);
-        PROCESS_INFORMATION pi{};
-        if (!CreateProcessW(exe.c_str(), command.data(), nullptr, nullptr, FALSE, 0, nullptr,
-                            profile.dir.c_str(), &si, &pi))
-            return false;
-        process.value = pi.hProcess;
-        CloseHandle(pi.hThread);
-        pid = pi.dwProcessId;
-        started = GetTickCount64();
-        return true;
     }
 
     void fit() const {

@@ -92,7 +92,7 @@ jobs:
           done
           iconutil -c icns TeleTabs.iconset -o stage/TeleTabs.app/Contents/Resources/TeleTabs.icns
           macdeployqt stage/TeleTabs.app -always-overwrite
-          lipo -verify_arch arm64 x86_64 stage/TeleTabs.app/Contents/MacOS/TeleTabs
+          lipo stage/TeleTabs.app/Contents/MacOS/TeleTabs -verify_arch arm64 x86_64
           codesign --force --deep --sign - stage/TeleTabs.app
           codesign --verify --deep --strict stage/TeleTabs.app
           stage/TeleTabs.app/Contents/MacOS/TeleTabs --check-install

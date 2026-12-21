@@ -48,7 +48,7 @@ Extract the complete Windows ZIP, open the macOS DMG or install the Ubuntu DEB. 
 
 ## Сборка и тестирование
 
-Требуются CMake 3.21+, компилятор C++17 и Qt 6.4+ (Widgets, Concurrent, SVG). На Linux установите также `libxcb1-dev`. В Windows используется MSVC 2022. Укажите путь к Qt через CMAKE_PREFIX_PATH или используйте Qt Creator.
+Требуются CMake 3.21+, компилятор C++17 и Qt 6.4+ (Widgets, Concurrent, SVG). На Linux установите также `libxcb1-dev`. В Windows используется MSVC 2022. Для SDK macOS 26 используйте Qt 6.10.3 без зависимости от устаревшего AGL. Укажите путь к Qt через CMAKE_PREFIX_PATH или используйте Qt Creator.
 
 ```sh
 cmake -S . -B out -DCMAKE_BUILD_TYPE=Release

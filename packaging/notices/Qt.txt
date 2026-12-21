@@ -5,11 +5,12 @@ Qt is dynamically linked and may be replaced with a compatible modified
 version. Users may reverse engineer the application for debugging such
 modifications.
 
-Windows and macOS test packages use the unmodified Qt 6.8.3 distribution.
+Windows uses Qt 6.8.3. macOS uses Qt 6.10.3.
 Qt source and build instructions:
 https://download.qt.io/archive/qt/6.8/6.8.3/single/
-https://doc.qt.io/qt-6.8/build-sources.html
-Third-party notices: https://doc.qt.io/qt-6.8/licenses-used-in-qt.html
+https://download.qt.io/archive/qt/6.10/6.10.3/single/
+https://doc.qt.io/qt-6/build-sources.html
+Third-party notices: https://doc.qt.io/qt-6/licenses-used-in-qt.html
 
 The Linux package uses the distribution's Qt packages and corresponding
 source packages, with licenses under /usr/share/doc.

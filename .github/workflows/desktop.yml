@@ -54,8 +54,11 @@ jobs:
       - name: Build
         run: cmake --build out --config Release --parallel 3
       - name: Integration tests
-        if: runner.os != 'Linux'
+        if: runner.os == 'Windows'
         run: ctest --test-dir out -C Release -V
+      - name: Test macOS profile and UI logic without a window server
+        if: runner.os == 'macOS'
+        run: QT_QPA_PLATFORM=offscreen ctest --test-dir out -C Release -V
       - name: Test X11 and separate windows
         if: runner.os == 'Linux'
         run: |
@@ -95,7 +98,7 @@ jobs:
           lipo stage/TeleTabs.app/Contents/MacOS/TeleTabs -verify_arch arm64 x86_64
           codesign --force --deep --sign - stage/TeleTabs.app
           codesign --verify --deep --strict stage/TeleTabs.app
-          stage/TeleTabs.app/Contents/MacOS/TeleTabs --check-install
+          env -u QT_PLUGIN_PATH -u DYLD_FRAMEWORK_PATH -u DYLD_LIBRARY_PATH stage/TeleTabs.app/Contents/MacOS/TeleTabs --check-install
           hdiutil create -quiet -volname TeleTabs -srcfolder stage -format UDZO dist/TeleTabs-macOS-universal.dmg
           hdiutil verify dist/TeleTabs-macOS-universal.dmg
       - name: Package Linux

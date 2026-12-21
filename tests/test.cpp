@@ -92,12 +92,15 @@ int main(int argc, char **argv) {
     settings.setValue("root", root);
     settings.setValue("common", self);
     settings.sync();
+    check(settings.status() == QSettings::NoError, "persist settings");
     for (bool en : {false, true}) {
         english = en;
         theme(en);
+        std::cout << "Creating window on " << app.platformName().toStdString() << std::endl;
         tt::Window window;
         window.resize(850, 590);
         window.show();
+        check(window.isVisible(), "show profile list");
         auto *list = window.findChild<QListWidget *>();
         check(waitUntil([list] { return list->count() == 3; }), "UI scan");
         auto *search = window.findChild<QLineEdit *>();

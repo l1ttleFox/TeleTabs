@@ -1,0 +1,45 @@
+name: Build and verify Windows release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag and matching draft release
+        required: true
+      sha256:
+        description: SHA-256 of the tested TeleTabs.exe
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      TAG: ${{ inputs.tag }}
+      EXPECTED: ${{ inputs.sha256 }}
+    steps:
+      - name: Validate inputs
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+      - name: Build with Zig 0.14.1
+        run: |
+          echo 'ziglang==0.14.1 --hash=sha256:6eb9d4d759b292c83810dbee2e9e8e3fbfbf01d864e6e9811bae711fd74e1c2f' > "$RUNNER_TEMP/zig.txt"
+          python3 -m pip install --require-hashes --only-binary=:all: --target "$RUNNER_TEMP/tools" -r "$RUNNER_TEMP/zig.txt"
+          export PATH="$RUNNER_TEMP/tools/ziglang:$PATH"
+          ./build.sh
+      - name: Verify executable and attach to draft
+        working-directory: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s  TeleTabs.exe\n' "$EXPECTED" > SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
+          gh release upload "$TAG" TeleTabs.exe SHA256SUMS.txt

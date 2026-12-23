@@ -144,7 +144,7 @@ jobs:
           mv packages/TeleTabs-Windows-x64/*.zip "dist/TeleTabs-$version-Windows-x64.zip"
           mv packages/TeleTabs-macOS-universal/*.dmg "dist/TeleTabs-$version-macOS-universal.dmg"
           deb=(packages/TeleTabs-Ubuntu-24.04-amd64/*.deb)
-          test "$(dpkg-deb -f "${deb[0]}" Version)" = "${version/-/~}"
+          test "$(dpkg-deb -f "${deb[0]}" Version)" = "${version/-/\~}"
           mv "${deb[@]}" "dist/teletabs_${version}_amd64.deb"
           cd dist
           unzip -tq *.zip

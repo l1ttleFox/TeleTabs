@@ -1,9 +1,10 @@
 #include "window.hpp"
+#include "teletabs_version.h"
 #include <QSvgRenderer>
 int main(int argc, char **argv) {
     QApplication app(argc, argv);
     app.setApplicationName("TeleTabs");
-    app.setApplicationVersion("0.2.0");
+    app.setApplicationVersion(TELETABS_VERSION);
     app.setOrganizationName("TeleTabs");
     QSvgRenderer renderer(QStringLiteral(":/icon.svg"));
     if (!renderer.isValid()) return 2;

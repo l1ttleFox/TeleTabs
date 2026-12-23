@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 project(TeleTabs VERSION 0.2.0 LANGUAGES CXX)
+set(TELETABS_VERSION "${PROJECT_VERSION}-rc.1")
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Concurrent Svg)
@@ -23,6 +24,8 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 endif()
 
 qt_add_executable(TeleTabs WIN32 MACOSX_BUNDLE src/main.cpp)
+configure_file(src/version.h.in generated/teletabs_version.h @ONLY)
+target_include_directories(TeleTabs PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
 if(WIN32)
     target_sources(TeleTabs PRIVATE src/app.rc)
     if(MSVC)
@@ -33,7 +36,7 @@ set_target_properties(TeleTabs PROPERTIES
     MACOSX_BUNDLE_ICON_FILE TeleTabs.icns
     MACOSX_BUNDLE_GUI_IDENTIFIER "io.github.l1ttleFox.TeleTabs"
     MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
-    MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}")
+    MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}b1")
 qt_add_resources(TeleTabs icons PREFIX "/" BASE src FILES src/icon.svg)
 target_link_libraries(TeleTabs PRIVATE desktop Qt6::Svg)
 install(TARGETS TeleTabs BUNDLE DESTINATION . RUNTIME DESTINATION bin)
@@ -52,6 +55,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     install(DIRECTORY packaging/notices DESTINATION share/doc/teletabs)
     set(CPACK_GENERATOR "DEB")
     set(CPACK_PACKAGE_NAME "teletabs")
+    string(REPLACE "-" "~" CPACK_DEBIAN_PACKAGE_VERSION "${TELETABS_VERSION}")
     set(CPACK_PACKAGE_CONTACT "TeleTabs <69694115+l1ttleFox@users.noreply.github.com>")
     set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Desktop manager for local Telegram Desktop profiles")
     set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)

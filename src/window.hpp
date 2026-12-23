@@ -3,6 +3,9 @@
 #include "pane.hpp"
 #include "style.hpp"
 #include <QtConcurrent>
+#ifdef Q_OS_WIN
+#include "windows.hpp"
+#endif
 
 namespace tt {
 inline QString path(const QString &s) { return QDir::toNativeSeparators(s); }
@@ -86,6 +89,9 @@ class Session final : public QWidget {
 };
 
 class Window final : public QMainWindow {
+#ifdef Q_OS_WIN
+    ProfileProcesses processes;
+#endif
     QSettings settings;
     QString root = settings.value("root").toString(), common = settings.value("common").toString();
     bool embed = settings.value("embed", true).toBool() && Pane::supported();
@@ -415,12 +421,15 @@ class Window final : public QMainWindow {
         auto i = index(p);
         auto *s = i >= 0 ? session(i) : nullptr;
         if (s && (s->pane->attached() || s->poll.isActive())) return;
-        // Only a private portable program can be identified by path alone.
 #ifdef Q_OS_WIN
-        if (!s && embed && common.isEmpty() &&
-            p.program.compare(QDir(p.dir).filePath("Telegram.exe"), Qt::CaseInsensitive) == 0) {
-            s = addSession(p);
-            if (s->pane->connectWindow(p.program, 0)) {
+        // Only a private portable program can be identified by path alone.
+        const auto previous = processes.running(p.dir);
+        const bool portable = common.isEmpty() &&
+            p.program.compare(QDir(p.dir).filePath("Telegram.exe"), Qt::CaseInsensitive) == 0;
+        if (embed && (previous || portable)) {
+            if (!s) s = addSession(p);
+            if (s->pane->connectWindow(p.program, previous)) {
+                s->profile = p;
                 s->connected();
                 return;
             }
@@ -444,8 +453,17 @@ class Window final : public QMainWindow {
             return;
         }
         QObject::disconnect(&s->poll, nullptr, s, nullptr);
-        connect(&s->poll, &QTimer::timeout, s, [s, pid, tries = 0]() mutable {
-            if (s->pane->connectWindow(s->profile.program, pid)) {
+        connect(&s->poll, &QTimer::timeout, s, [this, s, pid, tries = 0]() mutable {
+            bool found = s->pane->connectWindow(s->profile.program, pid);
+#ifdef Q_OS_WIN
+            if (found) {
+                processes.remember(s->profile.dir, static_cast<DWORD>(pid));
+            } else if (auto previous = processes.running(s->profile.dir)) {
+                // A second launch may just bring the original window out of the tray.
+                found = s->pane->connectWindow(s->profile.program, previous);
+            }
+#endif
+            if (found) {
                 s->poll.stop();
                 s->connected();
             } else if (++tries >= 30) {
@@ -586,7 +604,7 @@ class Window final : public QMainWindow {
     }
 
     Window() {
-        setWindowTitle("TeleTabs");
+        setWindowTitle("TeleTabs " + QCoreApplication::applicationVersion());
         setMinimumSize(820, 550);
         resize(1160, 760);
         restoreGeometry(settings.value("geometry").toByteArray());

@@ -3,6 +3,8 @@
 #include <string>
 using std::wstring;
 #include <memory>
+#include <QHash>
+#include <QString>
 
 struct Handle {
     HANDLE value = nullptr;
@@ -11,6 +13,26 @@ struct Handle {
     Handle &operator=(const Handle &) = delete;
     ~Handle() {
         if (value) CloseHandle(value);
+    }
+};
+
+// Keep a reference to the original process, never persist or reuse a bare PID.
+class ProfileProcesses {
+    QHash<QString, std::shared_ptr<Handle>> processes;
+
+  public:
+    void remember(const QString &dir, DWORD pid) {
+        auto process = std::make_shared<Handle>();
+        process->value = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+        if (process->value) processes.insert(dir, process);
+    }
+
+    DWORD running(const QString &dir) {
+        processes.removeIf([](QHash<QString, std::shared_ptr<Handle>>::iterator entry) {
+            return WaitForSingleObject(entry.value()->value, 0) != WAIT_TIMEOUT;
+        });
+        auto process = processes.value(dir);
+        return process ? GetProcessId(process->value) : 0;
     }
 };
 

@@ -118,6 +118,9 @@ int main(int argc, char **argv) {
     child.start(p.program, p.arguments());
     check(child.waitForStarted(), "launch a test program");
     Pane pane;
+#ifdef Q_OS_WIN
+    ProfileProcesses processes;
+#endif
     pane.resize(750, 500);
     pane.show();
     if (Pane::supported()) {
@@ -129,11 +132,22 @@ int main(int argc, char **argv) {
         app.processEvents();
         check(pane.attached(), "keep attachment after hide, show and resize");
         check(pane.detach() && !pane.attached(), "detach foreign window");
+#ifdef Q_OS_WIN
+        processes.remember(p.dir, static_cast<DWORD>(child.processId()));
+        check(!processes.running(second.dir), "never reuse a shared client for another profile");
+        check(processes.running(p.dir) == child.processId(), "retain original client identity");
+        check(!pane.connectWindow(program, processes.running(p.dir)), "reject changed program path");
+        check(pane.connectWindow(p.program, processes.running(p.dir)), "reattach shared client");
+        check(pane.detach(), "detach shared client again");
+#endif
     } else {
         check(!pane.connectWindow(p.program, child.processId()), "separate windows on unsupported backend");
     }
     check(!child.waitForFinished(600), "child remains alive after detach");
     child.kill();
     child.waitForFinished();
+#ifdef Q_OS_WIN
+    check(!processes.running(p.dir), "forget terminated client");
+#endif
     return 0;
 }
